@@ -11,7 +11,7 @@ import { Thumb } from '../Demo.tsx';
 import { useStore } from '../hooks.ts';
 import { go } from '../router.ts';
 import { dayLabel } from './Week.tsx';
-import { ClassActions, startStrength, TrainAnyway, WishNote } from './Training.tsx';
+import { ClassActions, HomeToggle, startStrength, TrainAnyway, WishNote } from './Training.tsx';
 import { SyncWarning } from './Connect.tsx';
 import { InjuryCard } from './Injury.tsx';
 import { reportIllness } from '../../data/injuries.ts';
@@ -195,14 +195,6 @@ export function Today() {
           </h2>
           {day.walkExtra && <WalkExtra walk={day.walkExtra} />}
           <div class="stack">
-            {!day.groupClass && s.prefs().trainAtHome && (
-              <Chips<Location>
-                label="Waar"
-                options={[{ value: 'gym', label: 'Jims' }, { value: 'home', label: 'Thuis' }]}
-                value={day.location}
-                onChange={(v) => s.updateDay(today, { home: v === 'home' })}
-              />
-            )}
             {!day.groupClass && (
               <Chips<Minutes>
                 label="Tijd"
@@ -233,9 +225,12 @@ export function Today() {
               <button class="btn primary huge" onClick={start}>
                 Start
               </button>
-              <button class="btn ghost small" onClick={() => s.postpone(today)}>
-                Vandaag lukt niet
-              </button>
+              <div class="row">
+                <HomeToggle />
+                <button class="btn ghost small" onClick={() => s.postpone(today)}>
+                  Vandaag lukt niet
+                </button>
+              </div>
             </>
           )}
           <WishNote />

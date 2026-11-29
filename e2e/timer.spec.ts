@@ -216,3 +216,31 @@ test('toestelstand onthouden en 👎 een oefening (met ↺ terug in Meer)', asyn
   await page.getByRole('button', { name: 'Leg press weer voorstellen' }).click();
   await expect(page.getByRole('button', { name: 'Leg press weer voorstellen' })).toHaveCount(0);
 });
+
+test('krachttraining thuis: één tik voor vandaag, en terug naar Jims', async ({ page }) => {
+  await quickSetup(page);
+  await preferStrengthToday(page);
+  await page.getByRole('link', { name: /Vandaag/ }).click();
+  const card = page.locator('.today-card');
+  await expect(card.locator('h2')).toContainText('Jims');
+  await expect(card.locator('.preview')).toContainText('Leg press');
+
+  await card.getByRole('button', { name: '🏠 Vandaag thuis' }).click();
+  await expect(page.locator('.today-card h2')).toContainText('Thuis');
+  await expect(page.locator('.today-card .preview')).not.toContainText('Leg press');
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/23-thuis.png`, fullPage: true });
+  // Enkel vandaag: de rest van je week blijft in Jims.
+  await page.getByRole('link', { name: /Week/ }).click();
+  await expect(page.locator('.plan-day').first()).toContainText('Thuis');
+  await expect(page.locator('.plan-day.sweat').nth(1)).not.toContainText('Thuis');
+
+  // Thuis opwarmen zonder fiets of roeier.
+  await page.getByRole('link', { name: /Vandaag/ }).click();
+  await page.getByRole('button', { name: /Oké/ }).click();
+  await page.getByRole('button', { name: '🏋️ Toch naar Jims' }).click();
+  await expect(page.locator('.today-card h2')).toContainText('Jims');
+  await page.getByRole('button', { name: '🏠 Vandaag thuis' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Start opwarming' }).click();
+  await expect(page.getByRole('heading', { name: 'Ter plaatse lopen' })).toBeVisible();
+});

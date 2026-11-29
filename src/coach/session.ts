@@ -470,7 +470,13 @@ export interface WarmupStep {
 }
 
 /** Begeleide opwarming van ±5 minuten, afgestemd op de training van vandaag. */
-export function warmupFor(template: Template): WarmupStep[] {
+export function warmupFor(template: Template, location: Location = 'gym'): WarmupStep[] {
+  const steps = warmupSteps(template);
+  // Thuis: geen fiets of roeier, wel ter plaatse in beweging komen.
+  return location === 'home' ? [{ title: 'Ter plaatse lopen', seconds: 120, how: 'Rustig, knieën een beetje hoger, armen mee.' }, ...steps.slice(1)] : steps;
+}
+
+function warmupSteps(template: Template): WarmupStep[] {
   if (template === 'U') {
     return [
       { title: 'Roeier, rustig', seconds: 120, how: 'Rustig tempo, je kan nog praten.' },

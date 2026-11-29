@@ -337,7 +337,8 @@ export class Store {
     const prefs = this.prefs();
     for (let back = 1; back <= 8; back++) {
       const prev = this.explicitDay(addDays(date, -7 * back));
-      if (prev) return { day: { date, slots: [...prev.slots], home: prev.home, minutes: prev.minutes }, source: 'pattern' };
+      // Thuis is een keuze voor één dag: niet overnemen in je vaste patroon.
+      if (prev) return { day: { date, slots: [...prev.slots], minutes: prev.minutes }, source: 'pattern' };
     }
     return { day: defaultDay(date, prefs.minutes), source: 'default' };
   }
@@ -582,7 +583,7 @@ export class Store {
         tennisExtra: !!day.tennisExtra,
         check: !!day.check,
         // Conditietest: in de krachtcheck-week, één keer (niet als je er de laatste 3 weken al een deed).
-        rowTest: !!day.check && !this.sessions().some((x) => x.rowTest && diffDays(day.date, x.date) < 21),
+        rowTest: !!day.check && day.location === 'gym' && !this.sessions().some((x) => x.rowTest && diffDays(day.date, x.date) < 21),
         block: trainingBlock(this.sessions()),
         dislikes: this.profile()?.dislikes ?? [],
         deload: day.deload,

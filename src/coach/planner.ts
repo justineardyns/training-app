@@ -196,7 +196,7 @@ export function activeAdjustments(adj: CoachAdjustments | undefined, date: ISODa
   return adj;
 }
 
-const LOC = { gym: 'Jims', home: 'thuis' } as const;
+const LOC = { gym: 'Jims', home: 'Thuis' } as const;
 
 /** '10:00' → '10u', '19:30' → '19u30'. */
 export function hourText(t: string | undefined): string | undefined {

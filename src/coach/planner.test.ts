@@ -526,7 +526,9 @@ describe('harde regels (fuzz, rollend)', () => {
       expect(p.target, ctx).toBeLessThanOrEqual(prefs.targetPerWeek);
       for (const d of p.days.filter((x) => x.status === 'planned' && x.type !== 'tennis')) {
         expect(resolveDay(avMap.get(d.date)!, trainAtHome).available, ctx).toBe(true);
-        if (!trainAtHome) expect(d.location, ctx).toBe('gym');
+        // Enkel thuis als je dat voor die dag koos (of thuis traint als Jims dicht is).
+        if (!trainAtHome) expect(d.location, ctx).toBe(avMap.get(d.date)!.home ? 'home' : 'gym');
+        if (avMap.get(d.date)!.home) expect(d.groupClass ?? false, ctx).toBe(false);
       }
       checkRules(p, history, ctx);
       // Klusjes: als er een dag kan zonder dat jij hem vastlegde, blijft er minstens één beschikbare dag vrij.

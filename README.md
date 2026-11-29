@@ -61,6 +61,9 @@ Werkt offline in de gym, draait puur op jouw tikken en kost **€ 0**.
     bij de oefeningen. Tik op een dag om te wisselen tussen kracht en indoor cycling, of om ze te schrappen.
   - **Rustdag maar je voelt je goed?** *💪 Toch krachttraining* (op Vandaag, in Training of in Week). Je opbouw en
     regels blijven gelden: een latere training schuift op. Past het niet, dan zie je dat kort.
+  - **Liever thuis vandaag?** Op een krachtdag één tik *🏠 Vandaag thuis* (en *🏋️ Toch naar Jims* terug): dezelfde
+    training met je eigen thuismateriaal en een opwarming zonder fiets. Enkel voor die dag; telt niet voor je weekdoel
+    (dat gaat over Jims).
   - **Klusjes gedaan en nog zin?** Tik *✓ Klusjes gedaan* en daarna *💪 Toch krachttraining*: dan komt die training
     er bovenop (binnen je opbouw) en blijft de rest van je week staan.
   - **Krachttrainingen in drie soorten:**

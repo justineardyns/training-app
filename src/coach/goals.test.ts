@@ -19,6 +19,8 @@ describe('weekdoel: 3× per week minstens een half uur in Jims', () => {
     expect(countsForWeekGoal(gym('2026-11-23', 'class', 60, 'Indoor cycling'), goal)).toBe(true);
     expect(countsForWeekGoal(gym('2026-11-26', 'cardio', 60, 'Tennis'), goal)).toBe(false);
     expect(countsForWeekGoal(gym('2026-11-26', 'cardio', 40, 'Lopen', 'home'), goal)).toBe(false);
+    // Krachttraining thuis is prima, maar je weekdoel gaat over Jims.
+    expect(countsForWeekGoal(gym('2026-11-27', 'strength', 40, undefined, 'home'), goal)).toBe(false);
   });
 
   it('per kalenderweek, één per dag, en weken op rij', () => {

@@ -74,6 +74,20 @@ export function TrainAnyway() {
   );
 }
 
+/** Krachtdag: vandaag liever thuis (bv. geen zin in een volle zaal), of toch naar Jims. Eén tik, enkel voor vandaag. */
+export function HomeToggle() {
+  const s = useStore();
+  const today = s.today();
+  const day = s.todayPlan();
+  if (day.type !== 'strength' || day.status !== 'planned') return null;
+  const home = day.location === 'home';
+  return (
+    <button class="btn ghost small" onClick={() => s.updateDay(today, { home: home ? undefined : true })}>
+      {home ? '🏋️ Toch naar Jims' : '🏠 Vandaag thuis'}
+    </button>
+  );
+}
+
 /** Krachttraining van vandaag starten (ook vanop Vandaag). */
 export async function startStrength(s: Store, session: StrengthSession) {
   await s.setWorkout(startWorkout(session, { id: newId(), now: s.now(), readiness: s.checkFor(s.today())?.level }));
@@ -255,6 +269,7 @@ export function Training() {
         <button class="btn primary huge" onClick={() => startStrength(s, session)}>
           ▶ Start training
         </button>
+        <HomeToggle />
         <WishNote />
       </div>
     );

@@ -35,14 +35,15 @@ export function resolveDay(av: DayAvailability, allowHome = false): ResolvedDay 
   const slots = av.slots.filter((s) => slotOptions(av.date, allowHome).includes(s));
   if (slots.length === 0 || (av.tennis ?? 0) > 0) return { available: false, location: 'gym' };
   const gymSlot = slots.find((s) => gymOpen(av.date, s));
-  if (allowHome && (av.home || !gymSlot)) return { available: true, location: 'home', slot: slots.includes('evening') ? 'evening' : slots[0] };
+  // Thuis: als je dat voor die dag koos (altijd), of automatisch als Jims dicht is en je thuis traint.
+  if (av.home || (allowHome && !gymSlot)) return { available: true, location: 'home', slot: slots.includes('evening') ? 'evening' : slots[0] };
   if (!gymSlot) return { available: false, location: 'gym' };
   return { available: true, location: 'gym', slot: gymSlot };
 }
 
 /** Kan je die dag je groepsles (bv. indoor cycling) volgen? Geeft het moment terug. */
 export function classSlotOn(av: DayAvailability, classSlots: ClassSlot[], allowHome = false): Slot | undefined {
-  if ((allowHome && av.home) || (av.tennis ?? 0) > 0) return undefined;
+  if (av.home || (av.tennis ?? 0) > 0) return undefined;
   const d = dayIndex(av.date);
   return classSlots.find((c) => c.day === d && av.slots.includes(c.slot) && gymOpen(av.date, c.slot))?.slot;
 }

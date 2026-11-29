@@ -120,7 +120,7 @@ function RestBar(props: { w: WorkoutState }) {
 
 /** Begeleide opwarming: een timer die zelf doorloopt, met een piepje bij elke wissel. */
 function Warmup(props: { w: WorkoutState }) {
-  const steps = warmupFor(props.w.template);
+  const steps = warmupFor(props.w.template, props.w.location);
   const [step, setStep] = useState(-1);
   const [startedAt, setStartedAt] = useState(0);
   const now = useNow(250, step >= 0);
