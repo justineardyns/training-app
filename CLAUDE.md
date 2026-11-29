@@ -68,6 +68,7 @@ Tests gebruiken verzonnen data (`e2e/seed.ts`, `FakeGitHub`).
 - Thuis als dagkeuze: `DayAvailability.home` wordt altijd gerespecteerd (ook zonder `prefs.trainAtHome`, dat enkel de
   automatische terugval naar thuis regelt) en nooit overgenomen in het vaste patroon; die dag geen les. `HomeToggle` op
   Vandaag/Training (krachtdagen), `warmupFor(template, 'home')` zonder fiets/roeier, geen conditietest thuis.
+  Thuismateriaal staat altijd in Meer; `HOME_SET_18KG` (loads.ts) = één tik voor een 3-in-1-set van 18 kg.
 - Toestelstand `profile.machineNotes[exerciseId]` (max 60 tekens) bij toestellen/kabels; `profile.dislikes` (👎) slaat
   `pickForSlot` over zolang er een alternatief is; terugzetten in Meer.
 - Timers (`src/coach/timer.ts`, UI in `src/ui/IntervalTimer.tsx`): cardio-opties en de afsluiter hebben `blocks`

@@ -1,10 +1,12 @@
 import { getExercise } from '../../coach/catalog.ts';
-import { kg, loadOptions, round } from '../../coach/loads.ts';
+import { HOME_SET_18KG as SET_18KG, kg, loadOptions, round } from '../../coach/loads.ts';
 import type { GymConfig, HomeEquipment } from '../../coach/types.ts';
 import { Chips, Stepper } from '../components.tsx';
 
-const PLATE_SIZES = [0.5, 1, 1.25, 1.5, 2, 2.5, 5, 10];
-const HANDLES = [1, 1.5, 2, 2.5, 3];
+const PLATE_SIZES = [0.5, 1, 1.25, 1.5, 2, 2.5, 3, 5, 10];
+const HANDLES = [0.5, 1, 1.5, 2, 2.5, 3];
+
+const sameSet = (a: HomeEquipment, b: HomeEquipment) => JSON.stringify(a) === JSON.stringify(b);
 const CONNECTORS = [0, 0.5, 1, 1.5, 2, 2.5];
 const KETTLEBELLS = [4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32];
 
@@ -36,6 +38,14 @@ export function HomeEquipmentEditor(props: { value: HomeEquipment; onChange: (v:
 
   return (
     <div class="stack">
+      <div class="card">
+        <h3>Snel invullen</h3>
+        <button class={`btn ${sameSet(eq, SET_18KG) ? 'primary' : ''}`} onClick={() => props.onChange(SET_18KG)}>
+          {sameSet(eq, SET_18KG) ? '✓ ' : ''}3-in-1-set van 18 kg
+        </button>
+        <p class="muted small">2× 3 kg, 4× 2 kg, 2× 1,25 kg, dumbbells, verbindingsstuk en kettlebellgreep.</p>
+      </div>
+
       <div class="card">
         <h3>Lege dumbbell</h3>
         <p class="muted small">Gewicht van één handgreep met sluitingen.</p>

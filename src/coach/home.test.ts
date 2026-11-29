@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { classSlotOn, DEFAULT_CLASS_SLOTS, defaultDay, resolveDay } from './availability.ts';
 import { DEFAULT_PREFS, planWeek } from './planner.ts';
-import { DEFAULT_HOME } from './loads.ts';
+import { DEFAULT_HOME, HOME_SET_18KG, loadOptions } from './loads.ts';
+import { getExercise } from './catalog.ts';
 import { buildStrengthSession, warmupFor } from './session.ts';
 
 describe('krachttraining thuis (keuze voor één dag)', () => {
@@ -28,5 +29,17 @@ describe('krachttraining thuis (keuze voor één dag)', () => {
     expect(s.exercises.every((e) => e.exercise.locations.includes('home'))).toBe(true);
     expect(warmupFor('A', 'home')[0]!.title).toBe('Ter plaatse lopen');
     expect(warmupFor('A')[0]!.title).toMatch(/Fiets|roeier/);
+  });
+
+  it('3-in-1-set van 18 kg: stang tot 18 kg, 1 dumbbell tot 17 kg, 2 dumbbells 2× 4,5 kg, kettlebell 4–16 kg', () => {
+    const opt = (id: string) => loadOptions(getExercise(id), 'home', HOME_SET_18KG);
+    expect(opt('rdl-homebar').at(-1)).toBe(18);
+    expect(opt('goblet-squat').at(-1)).toBe(17);
+    expect(opt('rdl-db')).toEqual([0.5, 4.5]);
+    expect(opt('kb-swing')).toEqual([4, 6, 8, 10, 12, 14, 16]);
+    for (const t of ['A', 'B', 'U', 'L'] as const) {
+      const s = buildStrengthSession({ date: '2026-11-23', template: t, location: 'home', minutes: 45, history: [], equipment: HOME_SET_18KG, beginner: true });
+      expect(s.exercises.length, t).toBeGreaterThanOrEqual(5);
+    }
   });
 });

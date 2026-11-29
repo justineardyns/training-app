@@ -18,6 +18,18 @@ export const DEFAULT_GYM: GymConfig = {
 };
 
 /** Voorbeeld/standaard tot je eigen materiaal invult bij de eerste opstart. */
+/** Veelvoorkomende 3-in-1-set (dumbbells, stang en kettlebell) van 18 kg: in één tik ingevuld (Thuismateriaal). */
+export const HOME_SET_18KG: HomeEquipment = {
+  dumbbellHandleKg: 0.5,
+  plates: [
+    { kg: 1.25, count: 2 },
+    { kg: 2, count: 4 },
+    { kg: 3, count: 2 },
+  ],
+  connectorKg: 0.5,
+  kettlebellsKg: [4, 6, 8, 10, 12, 14, 16],
+};
+
 export const DEFAULT_HOME: HomeEquipment = {
   dumbbellHandleKg: 2,
   plates: [

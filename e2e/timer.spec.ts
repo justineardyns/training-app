@@ -244,3 +244,17 @@ test('krachttraining thuis: één tik voor vandaag, en terug naar Jims', async (
   await page.getByRole('button', { name: 'Start opwarming' }).click();
   await expect(page.getByRole('heading', { name: 'Ter plaatse lopen' })).toBeVisible();
 });
+
+test('thuismateriaal: je 3-in-1-set van 18 kg met één tik', async ({ page }) => {
+  await quickSetup(page);
+  await page.getByRole('link', { name: /Meer/ }).click();
+  await page.getByRole('button', { name: /Thuismateriaal/ }).click();
+  await page.getByRole('button', { name: '3-in-1-set van 18 kg' }).click();
+  const summary = page.locator('.card.summary');
+  await expect(summary).toContainText('Stang: 1,5–18 kg');
+  await expect(summary).toContainText('Kettlebell: 4 kg, 6 kg');
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/24-thuismateriaal.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Bewaar' }).click();
+  await page.getByRole('button', { name: /Thuismateriaal/ }).click();
+  await expect(page.getByRole('button', { name: '✓ 3-in-1-set van 18 kg' })).toBeVisible();
+});
