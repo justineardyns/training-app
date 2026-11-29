@@ -65,8 +65,6 @@ Werkt offline in de gym, draait puur op jouw tikken en kost **€ 0**.
     training met je eigen thuismateriaal en een opwarming zonder fiets. Thuismateriaal (Meer) vul je in met één tik
     voor een 3-in-1-set van 18 kg (2× 3 kg, 4× 2 kg, 2× 1,25 kg, dumbbells, stang, kettlebell). Enkel voor die dag; telt niet voor je weekdoel
     (dat gaat over Jims).
-  - **Klusjes gedaan en nog zin?** Tik *✓ Klusjes gedaan* en daarna *💪 Toch krachttraining*: dan komt die training
-    er bovenop (binnen je opbouw) en blijft de rest van je week staan.
   - **Krachttrainingen in drie soorten:**
     - *Full body* als er de dag ervoor en erna geen indoor cycling is.
     - *Bovenlichaam* de dag vóór of na indoor cycling.
@@ -92,7 +90,6 @@ Werkt offline in de gym, draait puur op jouw tikken en kost **€ 0**.
   - Twee krachtdagen na elkaar wisselen bovenlichaam en benen & romp af.
   - Na tennis zijn je bilspieren wat stijf: de dag erna liefst bovenlichaam. Benen mag, in gradaties: na 1u komen ze
     later in je training, na 2u krijgen ze 1 set minder en gaan ze niet zwaarder.
-  - 🧹 Elke 7 dagen blijft er minstens één moment vrij voor klusjes (liefst in het weekend, anders een avond).
   - Hoogstens één wandeling per week, op de droogste dag van de week. Is dat een trainingsdag, dan krijg je ze er
     als extraatje bij (🚶). Rustdagen verder: mobiliteit, stretching of rustige core.
 - **Mix:** minstens 1×, liefst 2× indoor cycling per week, op de lesmomenten: maandag-, woensdag- en

@@ -29,7 +29,6 @@ function doneIcon(list: SessionLog[] | undefined): string {
 function icon(d: PlannedDay | undefined): string {
   if (!d) return '';
   if (d.status === 'done') return '✓';
-  if (d.light?.id === 'klusjes') return '🧹';
   if (!d.sweat) return '';
   if (d.type === 'tennis') return '🎾';
   if (d.type === 'cardio') return d.booked ? '🎟️' : '🚴';
@@ -132,7 +131,7 @@ export function Agenda() {
         })}
       </div>
       <p class="muted small cal-legend">
-        <span class="dot can" /> kan · <span class="dot cannot" /> kan niet · <span class="dot done" /> gedaan · 🏋️ kracht · 🚴 les · 🎟️ gereserveerd · 🎾 tennis · 🧹 klusjes
+        <span class="dot can" /> kan · <span class="dot cannot" /> kan niet · <span class="dot done" /> gedaan · 🏋️ kracht · 🚴 les · 🎟️ gereserveerd · 🎾 tennis
       </p>
 
       {selected >= today && (
@@ -190,7 +189,7 @@ export function Agenda() {
               )}
             </>
           )}
-          {selPlan && !selPlan.sweat && sel.can && <p class="muted small">{selPlan.light?.id === 'klusjes' ? 'Klusjes 🧹' : 'Rustdag'}</p>}
+          {selPlan && !selPlan.sweat && sel.can && <p class="muted small">Rustdag</p>}
         </div>
       )}
 

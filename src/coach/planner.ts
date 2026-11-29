@@ -151,8 +151,6 @@ export interface PlanInput {
   novice?: boolean;
   /** Ziek: rust, of terug na ziekte (eerste trainingen rustiger). */
   illness?: IllnessState;
-  /** Dagen waarop je je klusjes al deed (afgevinkt). */
-  choresDone?: ISODate[];
 }
 
 export const SWEAT_KINDS = new Set(['strength', 'cardio', 'class']);
@@ -323,12 +321,9 @@ export function planWeek(input: PlanInput): WeekPlan {
   const candidate = (d: ISODate) =>
     !sickRest &&
     resolveDay(av.get(d)!, prefs.trainAtHome).available && !fixed.has(d) && !postponed.has(d) && !(d === today && input.readinessToday === 'red');
-  // Klusjes vandaag al gedaan: die dag blijft rust, tenzij je zelf toch kracht kiest (dan komt ze er bovenop).
-  const choresToday = start === today && (input.choresDone ?? []).includes(today);
   const options: Choice[][] = days.map((d) => {
     if (!candidate(d)) return ['rest'];
     const w = wish(d);
-    if (choresToday && d === today && !w) return ['rest'];
     return w ? [w === 'strength' ? 'S' : 'C', 'rest'] : ['S', 'C', 'rest'];
   });
 
@@ -440,16 +435,10 @@ export function planWeek(input: PlanInput): WeekPlan {
       else if (s.kind === 'class') doneCycling++;
     }
 
-  // Klusjes: minstens één moment waarop je kan, blijft vrij (tenzij je elke vrije dag zelf vastlegde).
-  // Deed je ze vandaag al, dan is dat moment er: je mag er een training bovenop doen.
-  const choosable = options.map((o) => o.length > 1);
-  const freeable = !choresToday && days.some((d, i) => choosable[i] && !wish(d));
-
   let best = -Infinity;
   const bestA = new Int8Array(LEN);
   const bestSP: (Split | undefined)[] = new Array(LEN).fill(undefined);
   const evaluate = () => {
-    if (freeable && !choosable.some((c, i) => c && A[i + OFF] === 0)) return;
     if (!deriveSplits()) return;
     let sc = 0;
     let nS = doneS;
@@ -721,19 +710,8 @@ export function planWeek(input: PlanInput): WeekPlan {
     }
   }
 
-  // Rustdagen: één vrij moment voor klusjes (liefst in het weekend), en hoogstens één wandeling.
+  // Rustdagen: hoogstens één wandeling per 7 dagen.
   if (!sickRest) {
-    const free = result.filter((r) => r.type === 'light' && r.status === 'free');
-    const canDay = (r: PlannedDay) => choosable[idx(r.date)] ?? false;
-    const chore = choresToday
-      ? free.find((r) => r.date === today)
-      : (free.find((r) => canDay(r) && isWeekend(r.date)) ?? free.find((r) => canDay(r) && r.date !== today) ?? free.find(canDay));
-    if (chore) {
-      chore.light = LIGHT.klusjes;
-      chore.title = LIGHT.klusjes.title;
-      chore.why = 'Vrij moment voor klusjes.';
-      delete chore.walk;
-    }
     // Hoogstens één wandeling per 7 dagen.
     const toIndoor = (w: PlannedDay) => {
       const i = result.indexOf(w);
@@ -748,7 +726,7 @@ export function planWeek(input: PlanInput): WeekPlan {
     if (result.some((r) => walkOf(r.date))) {
       // Weer bekend: de wandeling op de droogste dag van de week, ook als je die dag traint (dan als extraatje).
       const best = result
-        .filter((r) => r.status !== 'done' && r.status !== 'moved' && r.light?.id !== 'klusjes')
+        .filter((r) => r.status !== 'done' && r.status !== 'moved')
         .map((r) => ({ r, w: walkOf(r.date) }))
         .filter((x): x is { r: PlannedDay; w: WalkAdvice } => !!x.w && x.w.verdict !== 'slecht')
         // Een rustdag die bijna even droog is (≤ 10 punten minder), krijgt voorrang: wandelen op een rustdag is fijner.

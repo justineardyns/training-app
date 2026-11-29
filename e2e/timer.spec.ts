@@ -139,12 +139,11 @@ test('lesdag: gedaan of niet gedaan, of met één tik liever kracht (en terug)',
   await expect(page.locator('.card.done')).toContainText('Indoor cycling');
 });
 
-test('rustdag (ook je klusjesdag) maar je voelt je goed: toch krachttraining', async ({ page }) => {
+test('rustdag maar je voelt je goed: toch krachttraining', async ({ page }) => {
   await quickSetup(page);
   // Week: tik op een rustdag → toch kracht.
   const row = (i: number) => page.locator('.plan').first().locator('.plan-day').nth(i);
-  // Klusjesdag = rustdag: ook daar kan je toch kracht kiezen.
-  const rest = page.locator('.plan').first().locator('.plan-day.light').filter({ hasText: 'Klusjes' }).first();
+  const rest = page.locator('.plan').first().locator('.plan-day.light').first();
   const date = (await rest.locator('.plan-date').textContent())!.trim();
   await rest.getByRole('button').first().click();
   await page.getByRole('button', { name: '💪 Toch krachttraining' }).click();

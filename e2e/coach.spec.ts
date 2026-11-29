@@ -87,7 +87,7 @@ test('de coach kiest de mix, wisselt spieren af, laat je kiezen en kijkt naar he
   await expect(mon30).not.toContainText('🏋️');
   await page.locator('.agenda-detail').getByRole('button', { name: /Kan 's avonds/ }).click();
   await expect(mon30).toHaveClass(/can/);
-  await expect(page.locator('.agenda-detail')).toContainText(/Gepland: .*\(voorlopig\)|Rustdag|Klusjes/);
+  await expect(page.locator('.agenda-detail')).toContainText(/Gepland: .*\(voorlopig\)|Rustdag/);
   const booking = page.locator('.card.booking');
   await expect(booking).toContainText('Reserveer je indoor cycling');
   await expect(booking.getByRole('button')).toHaveCount(3);

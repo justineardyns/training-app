@@ -44,7 +44,7 @@ export function PlanList(props: {
             >
               <span class="plan-date">{d.date === props.today ? 'vandaag' : dayLabel(d.date)}</span>
               <span class="plan-title">
-                {d.type === 'tennis' ? '🎾 ' : d.groupClass ? '🚴 ' : d.light?.id === 'klusjes' ? '🧹 ' : ''}
+                {d.type === 'tennis' ? '🎾 ' : d.groupClass ? '🚴 ' : ''}
                 {d.title}
                 {d.slot && d.status === 'planned' && !d.time && <span class="muted small"> · {MOMENT[d.slot]}</span>}
                 {d.lighter && <span class="pill orange">lichter</span>}

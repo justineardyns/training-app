@@ -136,7 +136,7 @@ describe('de coach kiest: max 6 per 7 dagen, conditie en kracht elk max 4', () =
   });
 
   it('twee krachtdagen na elkaar: bovenlichaam en benen wisselen af, nooit 2× full body', () => {
-    // Ma en di kies je zelf kracht; zondag kan ook (dat wordt je klusjesmoment).
+    // Ma en di kies je zelf kracht; zondag kan ook.
     const av = (d: string): DayAvailability =>
       d <= D(1) ? { ...std(d), want: 'strength' } : d === D(6) ? std(d) : { date: d, slots: [], minutes: 45 };
     const p = planWeek(base({ prefs: { ...PRO, classSlots: [] }, availability: av }));
@@ -255,27 +255,6 @@ describe('de coach kiest: max 6 per 7 dagen, conditie en kracht elk max 4', () =
     expect(trainDates(again)).toEqual(trainDates(first));
   });
 
-  it('klusjes: elke 7 dagen blijft er een moment vrij waarop je kan (liefst in het weekend)', () => {
-    for (const prefs of [DEFAULT_PREFS, PRO]) {
-      const p = planWeek(base({ prefs }));
-      const chores = p.days.filter((d) => d.light?.id === 'klusjes');
-      expect(chores).toHaveLength(1);
-      // Liefst in het weekend, als daar een dag vrij is.
-      const freeWeekend = p.days.some((d) => d.type === 'light' && dayIndex(d.date) >= 5);
-      if (freeWeekend) expect(dayIndex(chores[0]!.date)).toBeGreaterThanOrEqual(5);
-      expect(chores[0]!.why).toMatch(/klusjes/);
-    }
-    // Maar 4 dagen kunnen en je doel is 4: toch één vrij voor klusjes.
-    const four = (d: string): DayAvailability => (dayIndex(d) <= 3 ? std(d) : { date: d, slots: [], minutes: 45 });
-    const p = planWeek(base({ prefs: { ...PRO, targetPerWeek: 4 }, availability: four }));
-    expect(p.days.filter((d) => d.sweat)).toHaveLength(3);
-    expect(p.days.filter((d) => d.light?.id === 'klusjes')).toHaveLength(1);
-    expect(p.messages.join(' ')).toMatch(/van de \d trainingen passen deze 7 dagen/);
-    // Alles zelf vastgelegd (gereserveerd of gekozen): dan geen klusjesmoment opgedrongen.
-    const all = planWeek(base({ prefs: PRO, availability: (d) => ({ ...std(d), want: dayIndex(d) % 2 ? 'strength' : 'cardio' }) }));
-    expect(all.violations).toEqual([]);
-  });
-
   it('rustdagen krijgen een zweetvrije suggestie, met hoogstens één wandeling', () => {
     expect(planWeek(base()).days.filter((d) => d.light?.id === 'wandeling').length).toBeLessThanOrEqual(1);
     const p = planWeek(base());
@@ -345,7 +324,7 @@ describe('de coach denkt mee: herstel, je keuze, het weer en het waarom', () => 
 
   it('rustdag maar je voelt je goed: toch kracht, binnen de regels (een latere training schuift op)', () => {
     const before = planWeek(base());
-    const rests = before.days.filter((d) => !d.sweat && d.light?.id !== 'klusjes').map((d) => d.date);
+    const rests = before.days.filter((d) => !d.sweat).map((d) => d.date);
     expect(rests.length).toBeGreaterThan(0);
     for (const rest of rests) {
       const p = planWeek(base({ availability: (d) => (d === rest ? { ...std(d), want: 'strength' } : std(d)) }));
@@ -354,44 +333,6 @@ describe('de coach denkt mee: herstel, je keuze, het weer en het waarom', () => 
       expect(p.violations).toEqual([]);
       expect(p.days.filter((d) => d.sweat).length).toBeLessThanOrEqual(p.target);
     }
-  });
-
-  it('klusjesdag = rustdag: ook daar toch kracht; het klusjesmoment schuift naar een andere vrije dag', () => {
-    // Zoals in een echte week: di/do/za kan niet, wo liever een les, zo gereserveerd, vr kracht.
-    const red = new Set([D(1), D(3), D(5)]);
-    const week = (extra: Record<string, Partial<DayAvailability>>) => (d: string): DayAvailability => ({
-      ...(red.has(d) ? { ...std(d), slots: [] } : std(d)),
-      ...(d === D(2) ? { want: 'cardio' as const } : d === D(6) ? { booked: true } : {}),
-      ...(extra[d] ?? {}),
-    });
-    const before = planWeek(base({ availability: week({ [D(4)]: { want: 'strength' } }) }));
-    expect(before.days[0]!.light?.id).toBe('klusjes');
-    const p = planWeek(base({ availability: week({ [D(4)]: { want: 'strength' }, [MON]: { want: 'strength' } }) }));
-    expect(p.days[0]!.type).toBe('strength');
-    expect(p.violations).toEqual([]);
-  });
-
-  it('klusjes al gedaan en nog zin: vandaag kracht erbovenop, zonder dat een andere training wegvalt', () => {
-    const red = new Set([D(1), D(3), D(5)]);
-    const week = (extra: Partial<DayAvailability> = {}) => (d: string): DayAvailability => ({
-      ...(red.has(d) ? { ...std(d), slots: [] } : std(d)),
-      ...(d === D(2) ? { want: 'cardio' as const } : d === D(4) ? { want: 'strength' as const } : d === D(6) ? { booked: true } : {}),
-      ...(d === MON ? extra : {}),
-    });
-    const sweat = (p: WeekPlan) => p.days.filter((d) => d.sweat).length;
-    // Vandaag klusjes; afvinken alleen verandert niets (vandaag blijft rust).
-    const plan = planWeek(base({ availability: week() }));
-    expect(plan.days[0]!.light?.id).toBe('klusjes');
-    const done = planWeek(base({ availability: week(), choresDone: [MON] }));
-    expect(done.days[0]!.light?.id).toBe('klusjes');
-    expect(sweat(done)).toBe(sweat(plan));
-    // Toch kracht na je klusjes: één training extra (binnen je opbouw), de rest blijft staan.
-    const extra = planWeek(base({ availability: week({ want: 'strength' }), choresDone: [MON] }));
-    expect(extra.days[0]!.type).toBe('strength');
-    expect(sweat(extra)).toBe(sweat(plan) + 1);
-    expect(extra.days.filter((d, i) => i > 0 && d.sweat).map((d) => d.date)).toEqual(plan.days.filter((d) => d.sweat).map((d) => d.date));
-    expect(sweat(extra)).toBeLessThanOrEqual(extra.target);
-    expect(extra.violations).toEqual([]);
   });
 
   it('elke dag heeft een waarom', () => {
@@ -419,7 +360,7 @@ describe('de coach denkt mee: herstel, je keuze, het weer en het waarom', () => 
     expect(a.days[3]).toMatchObject({ type: 'tennis', walkExtra: { verdict: 'goed' } });
     expect(a.days.some((d) => d.light?.id === 'wandeling')).toBe(false);
     // Enkel een rustdag droog: daar de wandeling.
-    const rest = planWeek(base({ weather: wx([]) })).days.find((d) => d.type === 'light' && d.light?.id !== 'klusjes')!;
+    const rest = planWeek(base({ weather: wx([]) })).days.find((d) => d.type === 'light')!;
     const b = planWeek(base({ weather: wx([rest.date]) }));
     const walk = b.days.find((d) => d.light?.id === 'wandeling')!;
     expect(walk.date).toBe(rest.date);
@@ -443,9 +384,8 @@ describe('de coach denkt mee: herstel, je keuze, het weer en het waarom', () => 
     const none = planWeek(base());
     expect(trainDates(dry)).toEqual(trainDates(none));
     expect(trainDates(wet)).toEqual(trainDates(none));
-    // Hoogstens één wandeling per 7 dagen (op de droogste dag), en één klusjesmoment.
+    // Hoogstens één wandeling per 7 dagen (op de droogste dag).
     expect(dry.days.filter((d) => d.light?.id === 'wandeling')).toHaveLength(1);
-    expect(dry.days.filter((d) => d.light?.id === 'klusjes')).toHaveLength(1);
     expect(dry.days.find((d) => d.light?.id === 'wandeling')!.weather).toMatchObject({ icon: '🌤️', tMax: 9 });
     expect(wet.days.filter((d) => d.type === 'light').every((d) => d.light!.id !== 'wandeling')).toBe(true);
     expect(wet.days.some((d) => d.walkExtra)).toBe(false);
@@ -531,9 +471,6 @@ describe('harde regels (fuzz, rollend)', () => {
         if (avMap.get(d.date)!.home) expect(d.groupClass ?? false, ctx).toBe(false);
       }
       checkRules(p, history, ctx);
-      // Klusjes: als er een dag kan zonder dat jij hem vastlegde, blijft er minstens één beschikbare dag vrij.
-      const freeable = p.days.some((d) => d.date >= today && resolveDay(avMap.get(d.date)!, trainAtHome).available && !avMap.get(d.date)!.want && !avMap.get(d.date)!.tennis && d.status !== 'done' && d.status !== 'moved');
-      if (freeable && !p.days.some((d) => d.status === 'moved')) expect(p.days.some((d) => d.type === 'light' && resolveDay(avMap.get(d.date)!, trainAtHome).available), ctx).toBe(true);
       expect(p.days.filter((d) => d.light?.id === 'wandeling').length, ctx).toBeLessThanOrEqual(1);
       if (n % 5 === 0) {
         const two = planTwoWeeks({ today, availability: (d) => avMap.get(d) ?? defaultDay(d, 45), history, prefs });
