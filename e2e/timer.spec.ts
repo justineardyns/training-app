@@ -146,7 +146,7 @@ test('rustdag maar je voelt je goed: toch krachttraining', async ({ page }) => {
   const rest = page.locator('.plan').first().locator('.plan-day.light').first();
   const date = (await rest.locator('.plan-date').textContent())!.trim();
   await rest.getByRole('button').first().click();
-  await page.getByRole('button', { name: '💪 Toch krachttraining' }).click();
+  await page.locator('.plan-actions').getByRole('button', { name: '🏋️ Kracht' }).click();
   const same = page.locator('.plan').first().locator('.plan-day').filter({ hasText: date });
   await expect(same).toContainText(/Full body|Bovenlichaam|Benen & romp/);
   await expect(same).toContainText('jouw keuze');
@@ -155,6 +155,30 @@ test('rustdag maar je voelt je goed: toch krachttraining', async ({ page }) => {
   await page.getByRole('button', { name: /Terug naar het voorstel/ }).click();
   await expect(page.locator('.plan').first().locator('.plan-day').filter({ hasText: date })).not.toContainText('jouw keuze');
   await expect(row(0)).toBeVisible();
+});
+
+test('Week: alles zelf kiezen (tennis op elke dag, rust) en tennis loggen', async ({ page }) => {
+  await quickSetup(page);
+  const row = (i: number) => page.locator('.plan').first().locator('.plan-day').nth(i);
+  // Dinsdag tennis (geen vaste tennisdag): telt mee.
+  await row(1).getByRole('button').first().click();
+  await page.locator('.plan-actions').getByRole('button', { name: '🎾 2u' }).click();
+  await expect(row(1)).toContainText('Tennis · 2u');
+  await expect(row(1)).toHaveClass(/sweat/);
+  // Vandaag toch rust.
+  await row(0).getByRole('button').first().click();
+  await page.locator('.plan-actions').getByRole('button', { name: /Rust/ }).click();
+  await expect(row(0)).toHaveClass(/light/);
+  await expect(row(0)).toContainText('jouw keuze');
+  // Tennis gespeeld zonder dat het gepland stond: met 2 tikken bewaren.
+  await page.getByRole('link', { name: /Vandaag/ }).click();
+  await page.getByRole('button', { name: /Les, cardio of tennis gedaan/ }).click();
+  await page.getByRole('button', { name: '🎾 Tennis' }).click();
+  await page.getByRole('button', { name: '1 uur' }).click();
+  await page.getByRole('button', { name: 'Bewaar' }).click();
+  await page.getByRole('link', { name: /Week/ }).click();
+  await expect(row(0)).toContainText('Tennis');
+  await expect(row(0)).toHaveClass(/done/);
 });
 
 test('pijn tijdens een oefening: 2 tikken, pijnvrij alternatief, en de klacht wordt opgevolgd', async ({ page }) => {

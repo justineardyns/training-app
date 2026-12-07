@@ -67,7 +67,6 @@ export function Agenda() {
 
   const sel = state(selected);
   const selPlan = planned.get(selected);
-  const tennisDay = prefs.tennisDays.includes(dayIndex(selected));
   const label = (d: ISODate) => `${DAY_SHORT[dayIndex(d)]} ${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
   // Wat je deze maand al deed.
   const monthDone = [...doneOn].filter(([d]) => d.startsWith(first.slice(0, 7)) && d <= today).flatMap(([, l]) => l);
@@ -159,24 +158,23 @@ export function Agenda() {
               onChange={(v) => s.updateDay(selected, { minutes: v })}
             />
           )}
-          {tennisDay && (
-            <Chips<number>
-              label={`Tennis op ${label(selected)}`}
-              options={[
-                { value: 0, label: 'Geen tennis' },
-                { value: 60, label: '🎾 1u' },
-                { value: 120, label: '🎾 2u' },
-              ]}
-              value={sel.day.tennis ?? 0}
-              onChange={(v) => s.updateDay(selected, v ? { tennis: v, slots: sel.day.slots.length ? sel.day.slots : ['evening'] } : { tennis: undefined })}
-            />
-          )}
+          <Chips<number>
+            label={`Tennis op ${label(selected)}`}
+            options={[
+              { value: 0, label: 'Geen tennis' },
+              { value: 60, label: '🎾 1u' },
+              { value: 120, label: '🎾 2u' },
+            ]}
+            value={sel.day.tennis ?? 0}
+            onChange={(v) => s.chooseDay(selected, v)}
+          />
           {selPlan?.sweat && selPlan.status === 'planned' && (
             <>
               <p>
                 <strong>Gepland:</strong> {selPlan.title}
                 {selPlan.provisional ? ' (voorlopig)' : ''}
               </p>
+              {selPlan.warnings?.length ? <p class="note warn">⚠ {selPlan.warnings.join(' · ')}</p> : null}
               {selPlan.walkExtra && (
                 <p class="walk goed">
                   🚶 + wandeling{selPlan.walkExtra.bestHour !== undefined ? ` rond ${selPlan.walkExtra.bestHour}u` : ''}

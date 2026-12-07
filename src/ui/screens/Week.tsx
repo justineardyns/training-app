@@ -15,31 +15,36 @@ export function dayLabel(date: string): string {
 
 const MOMENT: Record<Slot, string> = { day: 'overdag', evening: "'s avonds" };
 
-/** Rollend plan. Tik op een dag: waarom, en wisselen (kracht ↔ conditie) of "kan niet". */
+/** Rollend plan. Tik op een dag en kies zelf: kracht, les, tennis of rust. Jouw keuze wint (met een waarschuwing als ze tegen een regel ingaat). */
 export function PlanList(props: {
   plan: WeekPlan;
   today: string;
   className?: string;
   onChange?: (date: string, patch: Partial<DayAvailability>) => void;
-  /** Rustdag (die je wel vrij had), maar toch trainen. */
-  onTrain?: (date: string) => void;
-  canTrain?: (date: string) => boolean;
+  /** Jouw keuze voor die dag (ook op een rustdag of een dag die rood staat). */
+  onChoose?: (date: string, choice: 'strength' | 'cardio' | 'rest' | number) => void;
+  /** Is er die weekdag een les? (voor het opschrift van de knop) */
+  classOn?: (date: string) => boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const cls = props.className ?? 'Indoor cycling';
   return (
     <div class="plan">
       {props.plan.days.map((d) => {
-        const restDay = !!props.onTrain && !d.sweat && d.status === 'free' && !d.want && d.date >= props.today && (props.canTrain?.(d.date) ?? true);
-        const actionable = restDay || (!!props.onChange && ((d.status === 'planned' && d.sweat) || (!!d.want && d.status !== 'done')));
+        const actionable = !!props.onChoose && d.status !== 'done' && d.date >= props.today;
         const isOpen = open === d.date && actionable;
+        const pick = (choice: 'strength' | 'cardio' | 'rest' | number) => {
+          props.onChoose!(d.date, choice);
+          setOpen(null);
+        };
+        const classDay = d.classSlot || d.groupClass || !!props.classOn?.(d.date);
         return (
           <div key={d.date} class={`plan-day ${d.sweat ? 'sweat' : 'light'} ${d.status} ${d.date === props.today ? 'today' : ''} ${isOpen ? 'open' : ''}`}>
             <button
               class="plan-row"
               disabled={!actionable}
               aria-expanded={actionable ? isOpen : undefined}
-              aria-label={actionable ? `${dayLabel(d.date)}: ${d.title}. Tik om te wisselen` : undefined}
+              aria-label={actionable ? `${dayLabel(d.date)}: ${d.title}. Tik om te kiezen` : undefined}
               onClick={() => setOpen(isOpen ? null : d.date)}
             >
               <span class="plan-date">{d.date === props.today ? 'vandaag' : dayLabel(d.date)}</span>
@@ -53,8 +58,9 @@ export function PlanList(props: {
                 {d.booked ? (
                   <span class="pill green">🎟️ gereserveerd</span>
                 ) : (
-                  d.want && (d.sweat ? <span class="pill green">jouw keuze</span> : <span class="pill orange">keuze past niet</span>)
+                  d.want && (d.sweat || d.want === 'rest' ? <span class="pill green">jouw keuze</span> : <span class="pill orange">keuze past niet</span>)
                 )}
+                {d.warnings?.length ? <span class="warn-line">⚠ {d.warnings.join(' · ')}</span> : null}
                 {d.walkExtra && (
                   <span class="why walk-extra">
                     🚶 + wandeling{d.walkExtra.bestHour !== undefined ? ` rond ${d.walkExtra.bestHour}u` : ''}
@@ -73,14 +79,33 @@ export function PlanList(props: {
             </button>
             {isOpen && (
               <div class="plan-actions">
-                {restDay && (
-                  <button class="btn small" onClick={() => { props.onTrain!(d.date); setOpen(null); }}>
-                    💪 Toch krachttraining
+                {d.type !== 'strength' && (
+                  <button class="btn small" onClick={() => pick('strength')}>
+                    🏋️ Kracht
                   </button>
                 )}
-                {d.type === 'strength' && (
-                  <button class="btn small" onClick={() => { props.onChange!(d.date, { want: 'cardio' }); setOpen(null); }}>
-                    {d.classSlot ? `🚴 Liever ${cls.toLowerCase()}` : 'Liever conditie'}
+                {d.type !== 'cardio' && (
+                  <button class="btn small" onClick={() => pick('cardio')}>
+                    🚴 {classDay ? cls : 'Conditie'}
+                  </button>
+                )}
+                {d.type !== 'tennis' ? (
+                  <>
+                    <button class="btn small" onClick={() => pick(60)}>
+                      🎾 1u
+                    </button>
+                    <button class="btn small" onClick={() => pick(120)}>
+                      🎾 2u
+                    </button>
+                  </>
+                ) : (
+                  <button class="btn small ghost" onClick={() => pick(0)}>
+                    Geen tennis
+                  </button>
+                )}
+                {d.sweat && (
+                  <button class="btn small" onClick={() => pick('rest')}>
+                    😴 Rust
                   </button>
                 )}
                 {d.groupClass && !d.booked && (
@@ -88,17 +113,12 @@ export function PlanList(props: {
                     🎟️ Les gereserveerd
                   </button>
                 )}
-                {d.type === 'cardio' && !d.booked && (
-                  <button class="btn small" onClick={() => { props.onChange!(d.date, { want: 'strength' }); setOpen(null); }}>
-                    🏋️ Liever kracht
-                  </button>
-                )}
                 {d.booked && (
                   <button class="btn small ghost" onClick={() => { props.onChange!(d.date, { booked: undefined }); setOpen(null); }}>
                     Reservatie geschrapt
                   </button>
                 )}
-                {d.want && !d.booked && (
+                {(d.want || d.booked) && (
                   <button class="btn small ghost" onClick={() => { props.onChange!(d.date, { want: undefined, booked: undefined }); setOpen(null); }}>
                     ↺ Terug naar het voorstel
                   </button>
@@ -112,7 +132,6 @@ export function PlanList(props: {
   );
 }
 
-/** Lessen zitten snel vol: welke van de komende 14 dagen moet je nog reserveren? Eén tik als het gelukt is. */
 export function BookingCard() {
   const s = useStore();
   const classes = s.upcomingClasses();
@@ -168,8 +187,8 @@ export function Week() {
         today={today}
         className={s.prefs().className}
         onChange={(date, patch) => s.updateDay(date, patch)}
-        onTrain={s.illness().status === 'rest' ? undefined : (date) => s.trainAnyway(date)}
-        canTrain={(date) => s.canTrainOn(date)}
+        onChoose={s.illness().status === 'rest' ? undefined : (date, choice) => s.chooseDay(date, choice)}
+        classOn={(date) => s.prefs().classSlots.some((c) => c.day === dayIndex(date))}
       />
       {past.length > 0 && (
         <>

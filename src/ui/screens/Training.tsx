@@ -38,14 +38,18 @@ export function ClassActions() {
   );
 }
 
-/** Je koos zelf (kracht of les): met één tik terug naar het voorstel. Past je keuze niet, dan zeg je het kort. */
+/** Je koos zelf (kracht, les of rust): met één tik terug naar het voorstel. Gaat je keuze tegen je herstel of een regel in: korte waarschuwing. */
 export function WishNote() {
   const s = useStore();
   const today = s.today();
   const day = s.todayPlan();
-  if (!day.want || day.status !== 'planned' && day.status !== 'free') return null;
-  const fits = day.sweat && (day.want === 'strength' ? day.type === 'strength' : day.type === 'cardio');
+  if (day.status !== 'planned' && day.status !== 'free') return null;
+  const warn = day.warnings?.length ? <p class="note warn">⚠ {day.warnings.join(' · ')}</p> : null;
+  if (!day.want) return warn;
+  const fits = day.want === 'rest' ? !day.sweat : day.sweat && (day.want === 'strength' ? day.type === 'strength' : day.type === 'cardio');
   return (
+    <>
+    {warn}
     <p class={fits ? 'muted small' : 'note warn'}>
       {fits ? '' : `${day.want === 'strength' ? 'Kracht' : 'Een les'} past vandaag niet. `}
       {fits && day.want === 'strength' && day.classSlot ? (
@@ -58,15 +62,16 @@ export function WishNote() {
         </button>
       )}
     </p>
+    </>
   );
 }
 
-/** Rustdag, maar je voelt je goed: toch krachttraining (niet als je ziek bent of je dagvorm rood is). */
+/** Rustdag, maar je voelt je goed: toch krachttraining (niet als je ziek bent). */
 export function TrainAnyway() {
   const s = useStore();
   const today = s.today();
   const day = s.todayPlan();
-  if (day.sweat || day.want || day.status !== 'free' || !s.canTrainOn(today) || s.illness().status === 'rest' || s.checkFor(today)?.level === 'red') return null;
+  if (day.sweat || day.want || day.status === 'done' || s.illness().status === 'rest') return null;
   return (
     <button class="btn" onClick={() => s.trainAnyway(today)}>
       💪 Toch krachttraining

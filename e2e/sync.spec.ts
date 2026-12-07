@@ -38,7 +38,7 @@ test('koppelen, training bewaren en naar de privé-repo pushen; herstellen op ee
 
   // Snelle groepsles loggen → wordt gesynct
   await page.getByRole('link', { name: /Vandaag/ }).click();
-  await page.getByRole('button', { name: /Groepsles of cardio gedaan/ }).click();
+  await page.getByRole('button', { name: /Les, cardio of tennis gedaan/ }).click();
   await page.getByRole('button', { name: 'Bewaar' }).click();
 
   await expect.poll(() => Object.keys(gh.files()).sort(), { timeout: 10_000 }).toEqual(

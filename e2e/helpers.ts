@@ -23,7 +23,7 @@ export async function preferStrengthToday(page: Page) {
   const today = page.locator('.plan').first().locator('.plan-day').first();
   if (await today.getByText(/Full body|Bovenlichaam|Benen & romp/).count()) return;
   await today.getByRole('button').first().click();
-  await page.getByRole('button', { name: /Liever kracht/ }).click();
+  await page.locator('.plan-actions').getByRole('button', { name: /Kracht/ }).click();
   await expect(page.locator('.plan').first().locator('.plan-day').first()).toContainText(/Full body|Bovenlichaam|Benen & romp/);
 }
 
@@ -32,6 +32,6 @@ export async function preferCardioToday(page: Page) {
   const today = page.locator('.plan').first().locator('.plan-day').first();
   if (await today.getByText(/Indoor cycling/).count()) return;
   await today.getByRole('button').first().click();
-  await page.getByRole('button', { name: /Liever indoor cycling/ }).click();
+  await page.locator('.plan-actions').getByRole('button', { name: /Indoor cycling/ }).click();
   await expect(page.locator('.plan').first().locator('.plan-day').first()).toContainText(/Indoor cycling/);
 }

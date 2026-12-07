@@ -67,15 +67,6 @@ test('de coach kiest de mix, wisselt spieren af, laat je kiezen en kijkt naar he
   await expect(row(1).locator('.wx')).toContainText('11°');
   await snap(page, '10-week-waarom');
 
-  // Jij kiest: woensdag liever indoor cycling → kan niet (donderdag tennis: nooit 2 haarwasdagen na elkaar), de coach zegt het.
-  await row(2).getByRole('button').first().click();
-  await snap(page, '11-wissel');
-  await page.getByRole('button', { name: /Liever indoor cycling/ }).click();
-  await expect(row(2)).toContainText('keuze past niet');
-  await row(2).getByRole('button').first().click();
-  await page.getByRole('button', { name: /Terug naar het voorstel/ }).click();
-  await expect(row(2)).not.toContainText('keuze past niet');
-
   // Agenda: dag 8–14 als voorbeschouwing (ma 30/11 bovenlichaam, de dag na cycling: voorlopig) en lessen reserveren.
   await page.getByRole('link', { name: /Agenda/ }).click();
   const mon30 = page.getByRole('gridcell', { name: /^maandag 30 november/ });
@@ -98,6 +89,18 @@ test('de coach kiest de mix, wisselt spieren af, laat je kiezen en kijkt naar he
   // Gelinkt: in Week staat zondag nu als gereserveerd.
   await page.getByRole('link', { name: /Week/ }).click();
   await expect(row(6)).toContainText('gereserveerd');
+  // Jij kiest: woensdag toch indoor cycling (donderdag tennis: 2 haarwasdagen na elkaar). Jouw keuze wint, met een waarschuwing.
+  await row(2).getByRole('button').first().click();
+  await snap(page, '11-wissel');
+  await page.locator('.plan-actions').getByRole('button', { name: /Indoor cycling/ }).click();
+  await expect(row(2)).toContainText('Indoor cycling');
+  await expect(row(2)).toContainText('jouw keuze');
+  await expect(row(2).locator('.warn-line')).toContainText('Conditie 2 dagen na elkaar');
+  await snap(page, '11b-keuze-waarschuwing');
+  await row(2).getByRole('button').first().click();
+  await page.getByRole('button', { name: /Terug naar het voorstel/ }).click();
+  await expect(row(2)).not.toContainText('jouw keuze');
+  await expect(row(2).locator('.warn-line')).toHaveCount(0);
 
 
   // Vandaag (full body): dagvorm + spierpijn in de benen → benen lichter, bovenlichaam eerst.

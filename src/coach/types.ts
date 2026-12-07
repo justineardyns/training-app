@@ -245,8 +245,8 @@ export interface DayAvailability {
   minutes: Minutes;
   /** Tennis die dag (minuten, bv. 60 of 120). Telt als zweetsessie. */
   tennis?: number;
-  /** Jouw keuze als de coach die dag een training plant: liever kracht of liever conditie (groepsles). */
-  want?: 'strength' | 'cardio';
+  /** Jouw keuze voor die dag (in Week): kracht, conditie (groepsles) of rust. Wint altijd, ook tegen de regels in. */
+  want?: 'strength' | 'cardio' | 'rest';
   /** Je reserveerde de groepsles van die dag in de Jims-app: die blijft vast staan. */
   booked?: boolean;
 }

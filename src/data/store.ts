@@ -684,7 +684,31 @@ export class Store {
 
   /** Rustdag (die je wel vrij had), maar je voelt je goed: toch kracht. */
   async trainAnyway(date: ISODate): Promise<void> {
-    await this.updateDay(date, { want: 'strength' });
+    await this.chooseDay(date, 'strength');
+  }
+
+  /**
+   * Jouw keuze voor een dag in Week: kracht, conditie (les), rust of tennis (minuten, 0 = geen tennis).
+   * Wint altijd: de planner plant de rest eromheen en waarschuwt als je keuze tegen een regel of je herstel ingaat.
+   */
+  async chooseDay(date: ISODate, choice: 'strength' | 'cardio' | 'rest' | number): Promise<void> {
+    const { day } = this.dayAvailability(date);
+    // Vrij maken als je die dag niet had aangevinkt (of enkel een moment koos waarop Jims dicht is).
+    const fits = resolveDay({ ...day, tennis: undefined, home: choice === 'cardio' ? undefined : day.home }, this.prefs().trainAtHome).available;
+    const slots = fits ? day.slots : [isWeekend(date) ? ('day' as const) : ('evening' as const)];
+    if (typeof choice === 'number') {
+      await this.updateDay(date, choice > 0 ? { tennis: choice, want: undefined, booked: undefined } : { tennis: undefined });
+      return;
+    }
+    if (choice === 'rest') {
+      await this.updateDay(date, { want: 'rest', booked: undefined, tennis: undefined });
+      return;
+    }
+    if (this.postponedDays().includes(date)) await this.undoPostpone(date);
+    await this.updateDay(date, {
+      want: choice, slots, tennis: undefined,
+      ...(choice === 'strength' ? { booked: undefined } : { home: undefined }),
+    });
   }
 
   async postpone(date: ISODate): Promise<void> {

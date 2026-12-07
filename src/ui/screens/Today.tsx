@@ -109,23 +109,32 @@ function ReadinessCard() {
 
 function QuickLogSheet(props: { open: boolean; onClose: () => void; date: string }) {
   const s = useStore();
-  const [kind, setKind] = useState<'class' | 'cardio'>('class');
+  const [kind, setKind] = useState<'class' | 'cardio' | 'tennis'>('class');
   const [minutes, setMinutes] = useState<Minutes>(45);
+  const [tennisMin, setTennisMin] = useState(60);
   const [location, setLocation] = useState<Location>('gym');
+  const save = () =>
+    kind === 'tennis'
+      ? s.quickLog(props.date, 'cardio', 'gym', tennisMin, 'Tennis')
+      : s.quickLog(props.date, kind, location, kind === 'class' ? CLASS_MINUTES : minutes, kind === 'class' ? s.prefs().className : 'Cardio');
   return (
     <Sheet open={props.open} onClose={props.onClose} title="Iets anders gedaan?">
       <div class="stack">
-        <Chips options={[{ value: 'class', label: 'Groepsles' }, { value: 'cardio', label: 'Cardio' }]} value={kind} onChange={setKind} />
-        <Chips options={[{ value: 'gym', label: 'Jims' }, { value: 'home', label: 'Thuis/buiten' }]} value={location} onChange={setLocation} />
+        <Chips options={[{ value: 'class', label: 'Groepsles' }, { value: 'cardio', label: 'Cardio' }, { value: 'tennis', label: '🎾 Tennis' }]} value={kind} onChange={setKind} />
+        {kind !== 'tennis' && (
+          <Chips options={[{ value: 'gym', label: 'Jims' }, { value: 'home', label: 'Thuis/buiten' }]} value={location} onChange={setLocation} />
+        )}
         {kind === 'class' ? (
           <p class="muted small">1 uur</p>
+        ) : kind === 'tennis' ? (
+          <Chips<number> options={[{ value: 60, label: '1 uur' }, { value: 120, label: '2 uur' }]} value={tennisMin} onChange={setTennisMin} />
         ) : (
           <Chips<Minutes> options={[{ value: 30, label: '30 min' }, { value: 45, label: '45 min' }, { value: 60, label: '60 min' }]} value={minutes} onChange={setMinutes} />
         )}
         <button
           class="btn primary"
           onClick={async () => {
-            await s.quickLog(props.date, kind, location, kind === 'class' ? CLASS_MINUTES : minutes, kind === 'class' ? s.prefs().className : 'Cardio');
+            await save();
             props.onClose();
           }}
         >
@@ -305,7 +314,7 @@ export function Today() {
 
       <div class="row">
         <button class="btn ghost small" onClick={() => setQuick(true)}>
-          Groepsles of cardio gedaan?
+          Les, cardio of tennis gedaan?
         </button>
         <button class="btn ghost small" onClick={() => go('blessure')}>
           Ik heb last van…

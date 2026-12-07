@@ -19,7 +19,10 @@ Tests gebruiken verzonnen data (`e2e/seed.ts`, `FakeGitHub`).
 ## Regels
 
 - Harde planningsregels worden afgedwongen in `src/coach/planner.ts` en gecontroleerd door `src/coach/rules.ts`.
-  Elke wijziging daaraan: fuzz-test groen houden. Ze gelden per rollend venster van 7 dagen:
+  Elke wijziging daaraan: fuzz-test groen houden. Ze gelden voor wat de **coach zelf plant**. Jouw keuze
+  (`want`: kracht / conditie / rust, `booked`, tennis) wint altijd (`forced`, ook bij rode dagvorm; enkel ziek is ziek):
+  die dag krijgt `warnings` (⚠ regel of herstel 'moe', de enige planningstekst in de UI, op vraag van de gebruiker), de
+  coach plant de rest eromheen binnen de regels en `violations` blijft leeg. Ze gelden per rollend venster van 7 dagen:
   - max 6 trainingen, één per dag;
   - conditie (haarwasdag) max 4 en nooit 2 dagen na elkaar;
   - kracht max 4;
@@ -75,9 +78,10 @@ Tests gebruiken verzonnen data (`e2e/seed.ts`, `FakeGitHub`).
 - Tab **Training** (`src/ui/screens/Training.tsx`): kracht als lijst (`Workout.tsx`) met ▶ Start / ■ Stop per oefening
   (`startItem`/`stopItem`/`finishItem`/`finishWorkout` in `src/data/workout.ts`, klok per oefening), vrije volgorde.
   Groepsles = altijd 1 uur (`CLASS_MINUTES`), geen timer; `ClassActions` (gedaan / niet gedaan / liever kracht) en
-  `WishNote` (↺ terug, of kort zeggen dat een keuze niet past) op Vandaag en Training. Rustdag (enkel als je die dag
-  vrij bent, niet ziek, dagvorm niet rood): `TrainAnyway` / Week → `store.trainAnyway` = `want: 'strength'`; de planner
-  houdt het doel (opbouw) en schuift een andere training op. Losse cardio (`FreeCardio`) met stopwatch in `LocalSettings.freeCardio`,
+  `WishNote` (↺ terug + de ⚠ `warnings`) op Vandaag en Training. Week: elke dag ≥ vandaag (niet gedaan) → `store.chooseDay`
+  (kracht / conditie-les / 🎾 1u-2u / rust / geen tennis; maakt de dag vrij als hij niet aangevinkt was, haalt een
+  "lukt niet" weg). Rustdag op Vandaag: `TrainAnyway` → `chooseDay(date, 'strength')`; de planner houdt het doel
+  (opbouw) en schuift een andere training op. Tennis kan op elke dag (Week, Agenda, snel loggen op Vandaag). Losse cardio (`FreeCardio`) met stopwatch in `LocalSettings.freeCardio`,
   enkel aangeboden op een geplande conditiedag.
 - Herstel (`src/coach/recovery.ts`) en sterke/werkpunten (`src/coach/insights.ts`) sturen de planner en de sessies;
   elke geplande dag krijgt een `why` (intern: tests, /coach; niet in de UI). `plan.messages` idem.

@@ -11,6 +11,7 @@ import {
   recoveryAt,
   strengthFocus,
   type Group,
+  type GroupRecovery,
   type LoadEvent,
   type StrengthFocus,
 } from './recovery.ts';
@@ -72,7 +73,7 @@ export interface PlannedDay {
   /** Valt deze dag op een lesmoment (bv. indoor cycling)? */
   classSlot?: boolean;
   /** Jouw keuze voor die dag (kracht of conditie), als je die maakte. */
-  want?: 'strength' | 'cardio';
+  want?: 'strength' | 'cardio' | 'rest';
   /** Groepsles gereserveerd. */
   booked?: boolean;
   /** Dag 8–14: voorlopig (bouwt verder op de eerste 7 dagen). */
@@ -81,6 +82,8 @@ export interface PlannedDay {
   gentle?: boolean;
   /** Terug na een pauze (10+ dagen geen kracht): ±10% lichter. */
   comeback?: boolean;
+  /** Jouw keuze gaat tegen een regel of je herstel in: korte waarschuwing (de keuze blijft staan). */
+  warnings?: string[];
   /** Droogste dag van de week, maar je traint: wandelen als extraatje. */
   walkExtra?: WalkAdvice;
   /** Krachttraining met tennis-extra (schouders en romp), ±1× per week. */
@@ -151,6 +154,23 @@ export interface PlanInput {
   novice?: boolean;
   /** Ziek: rust, of terug na ziekte (eerste trainingen rustiger). */
   illness?: IllnessState;
+}
+
+/** Korte waarschuwing per regel, als jouw keuze ertegenin gaat. */
+const RULE_WARNING: Partial<Record<Violation['rule'], string>> = {
+  consecutive_cardio: 'Conditie 2 dagen na elkaar',
+  legs_next_to_cycling: 'Benen naast indoor cycling',
+  same_muscles: 'Zelfde spieren 2 dagen na elkaar',
+  max_cardio: 'Meer dan 4× conditie in 7 dagen',
+  max_strength: 'Meer dan 4× kracht in 7 dagen',
+};
+
+/** Jouw keuze terwijl die spieren nog moe zijn (rood): waarschuwen, niet tegenhouden. */
+function recoveryWarnings(rec: Record<Group, GroupRecovery>, groups: Group[]): { warnings?: string[] } {
+  const tired = groups.filter((g) => rec[g].state === 'moe');
+  if (!tired.length) return {};
+  const names = tired.map((g, i) => (i === 0 ? GROUP_LABEL[g] : GROUP_LABEL[g].toLowerCase()));
+  return { warnings: [`${names.join(' en ')} nog moe`] };
 }
 
 export const SWEAT_KINDS = new Set(['strength', 'cardio', 'class']);
@@ -318,13 +338,16 @@ export function planWeek(input: PlanInput): WeekPlan {
   const novice = !!input.novice;
 
   // Welke keuzes per dag?
-  const candidate = (d: ISODate) =>
-    !sickRest &&
-    resolveDay(av.get(d)!, prefs.trainAtHome).available && !fixed.has(d) && !postponed.has(d) && !(d === today && input.readinessToday === 'red');
+  const open = (d: ISODate) => !sickRest && resolveDay(av.get(d)!, prefs.trainAtHome).available && !fixed.has(d) && !postponed.has(d);
+  const redToday = (d: ISODate) => d === today && input.readinessToday === 'red';
+  // Jouw keuze in Week (kracht, les, gereserveerd) wint altijd, ook tegen de regels of een rode dagvorm in:
+  // de coach plant de rest eromheen (enkel ziek is ziek).
+  const candidate = (d: ISODate) => open(d) && (!redToday(d) || !!wish(d));
+  const forced = (d: ISODate) => open(d) && !!wish(d) && wish(d) !== 'rest';
   const options: Choice[][] = days.map((d) => {
     if (!candidate(d)) return ['rest'];
     const w = wish(d);
-    return w ? [w === 'strength' ? 'S' : 'C', 'rest'] : ['S', 'C', 'rest'];
+    return w === 'rest' ? ['rest'] : w ? [w === 'strength' ? 'S' : 'C'] : ['S', 'C', 'rest'];
   });
 
   // Zoektocht per dag (rust, kracht of conditie) over getallenreeksen: snel genoeg voor elke tik.
@@ -349,22 +372,34 @@ export function planWeek(input: PlanInput): WeekPlan {
   }
   /** 0 = rust, 1 = kracht, 2 = conditie (enkel geplande dagen). */
   const A = new Int8Array(LEN);
+  /** 1 = jouw keuze (vast, mag tegen de regels ingaan); de regels gelden voor wat de coach zelf plant. */
+  const F = new Uint8Array(LEN);
+  days.forEach((d, i) => {
+    if (forced(d)) F[i + OFF] = 1;
+  });
   const nAt = (k: number) => fN[k]! + (A[k]! ? 1 : 0);
   const cAt = (k: number) => fC[k]! + (A[k] === 2 ? 1 : 0);
   const legsCAt = (k: number) => fLegsC[k] === 1 || A[k] === 2;
 
   const sPlanned = (k: number) => A[k] === 1;
 
+  // Te veel in 7 dagen telt enkel tegen de coach als hij er zelf iets van die soort bij plant (jouw keuzes mogen erover).
   const windowOk = (k: number) => {
     for (let j = k - 6; j <= k; j++) {
       if (j < 0) continue;
       let n = 0;
       let c = 0;
+      let own = 0;
+      let ownC = 0;
       for (let q = j; q < j + 7 && q < LEN; q++) {
         n += nAt(q);
         c += cAt(q);
+        if (A[q] && !F[q]) {
+          own++;
+          if (A[q] === 2) ownC++;
+        }
       }
-      if (n > T || c > MAX_CARDIO || n - c > MAX_STRENGTH) return false;
+      if ((n > T && own > 0) || (c > MAX_CARDIO && ownC > 0) || (n - c > MAX_STRENGTH && own - ownC > 0)) return false;
     }
     return true;
   };
@@ -397,21 +432,22 @@ export function planWeek(input: PlanInput): WeekPlan {
       if (!sPlanned(k)) continue;
       const prev = splitAt(k - 1);
       const nextFixed = sPlanned(k + 1) ? undefined : fSplit[k + 1];
-      let f: Split;
+      let f: Split | undefined;
       if (prev) {
-        if (prev === 'full') return false;
-        f = opposite(prev);
+        f = prev === 'full' ? undefined : opposite(prev);
       } else if (nextFixed) {
-        if (nextFixed === 'full') return false;
-        f = opposite(nextFixed);
+        f = nextFixed === 'full' ? undefined : opposite(nextFixed);
       } else if (sPlanned(k + 1)) {
         // Beide volgordes proberen: de spieren die het langst rusten eerst.
         const order = (legsRecent(k) ? ['upper', 'lower'] : ['lower', 'upper']) as Split[];
-        const ok = order.find((o) => runOk(k, o));
-        if (!ok) return false;
-        f = ok;
+        f = order.find((o) => runOk(k, o));
       } else f = blocked(k) ? 'upper' : 'full';
-      if (f !== 'upper' && blocked(k)) return false;
+      if (!f || (f !== 'upper' && blocked(k))) {
+        if (!F[k]) return false;
+        // Jouw keuze: de minst slechte spieren, maar nooit in botsing met een dag die de coach zelf plant.
+        f = blocked(k) || !prev || prev === 'full' ? 'upper' : opposite(prev);
+        if (sPlanned(k - 1) && !F[k - 1] && (prev === 'full' || prev === f)) return false;
+      }
       SP[k] = f;
     }
     return true;
@@ -497,11 +533,14 @@ export function planWeek(input: PlanInput): WeekPlan {
     const k = i + OFF;
     for (const c of options[i]!) {
       A[k] = CODE[c];
-      if (c === 'C' && (cAt(k - 1) > 0 || cAt(k + 1) > 0)) continue;
-      // Geen indoor cycling naast een (gedane) benentraining. Een les die jij koos of reserveerde mag wel na een gedane.
-      if (c === 'C' && fSplit[k + 1] && fSplit[k + 1] !== 'upper') continue;
-      if (c === 'C' && fSplit[k - 1] && fSplit[k - 1] !== 'upper' && !wish(days[i]!)) continue;
-      if (c === 'S' && fSplit[k - 1] === 'full') continue;
+      const own = !F[k];
+      if (c === 'C' && own && (cAt(k - 1) > 0 || cAt(k + 1) > 0)) continue;
+      // Jouw conditiedag naast een conditiedag van de coach: dan wijkt de coach.
+      if (c === 'C' && !own && A[k - 1] === 2 && !F[k - 1]) continue;
+      // Geen indoor cycling naast een (gedane) benentraining (tenzij jij het koos).
+      if (c === 'C' && own && fSplit[k + 1] && fSplit[k + 1] !== 'upper') continue;
+      if (c === 'C' && own && fSplit[k - 1] && fSplit[k - 1] !== 'upper') continue;
+      if (c === 'S' && own && fSplit[k - 1] === 'full') continue;
       if (c !== 'rest' && !windowOk(k)) continue;
       dfs(i + 1);
     }
@@ -641,6 +680,7 @@ export function planWeek(input: PlanInput): WeekPlan {
           date: d, type: 'strength', sweat: true, status: 'planned', template: t, location: r.location, minutes: a.minutes, slot: r.slot,
           title: `${templateTitle(t)} · ${LOC[r.location]} · ${a.minutes} min${deload.deload ? ' · deload' : ''}`, lighter, deload: deload.deload,
           focus, split, classSlot: !!cls, want: a.want, weather, gentle: illLighter, ...(comeback ? { comeback } : {}),
+          ...(forced(d) ? recoveryWarnings(rec, split === 'upper' ? ['duwen', 'trekken'] : split === 'lower' ? ['benen'] : ['benen', 'duwen', 'trekken']) : {}),
           why: [kindWhy, splitWhy, focus.why ?? (splitWhy ? '' : sinceText(d))].filter(Boolean).join(' '),
         });
       } else {
@@ -669,6 +709,7 @@ export function planWeek(input: PlanInput): WeekPlan {
           title: cardioTitle(location, a.minutes, lighter, cls ? prefs.className : undefined, cls?.time), lighter, classSlot: !!cls, want: a.want,
           booked: !!a.booked && !!cls,
           weather, hair: true, time: cls?.time, gentle: illLighter,
+          ...(forced(d) ? recoveryWarnings(rec, ['benen']) : {}),
           why: `${kindWhy} ${legWhy}`.trim() || undefined,
         });
       }
@@ -763,7 +804,7 @@ export function planWeek(input: PlanInput): WeekPlan {
   if (deload.deload) messages.push(deload.message);
   const missed = [...original].filter((d) => d < today && d >= addDays(today, -3) && !doneOn.has(d));
   if (missed.length) messages.push(`Je miste ${missed.length === 1 ? 'een training' : `${missed.length} trainingen`}. Het plan schuift op.`);
-  if (input.readinessToday === 'red' && original.has(today)) {
+  if (redToday(today) && original.has(today) && !forced(today)) {
     const next = result.find((r) => r.status === 'planned' && r.date > today);
     messages.push(next ? `Rood vandaag: je training schuift naar ${dayName(next.date)}.` : 'Rood vandaag. Er is geen plek meer zonder de regels te breken: herstel gaat voor.');
   }
@@ -800,22 +841,55 @@ export function planWeek(input: PlanInput): WeekPlan {
   for (const d of days) {
     const w = wish(d);
     const got = result.find((r) => r.date === d);
-    if (!w || !candidate(d) || (w === 'strength' ? got?.type === 'strength' : got?.type === 'cardio')) continue;
+    if (!w || w === 'rest' || !candidate(d) || (w === 'strength' ? got?.type === 'strength' : got?.type === 'cardio')) continue;
     messages.push(
       `${av.get(d)?.booked && !av.get(d)?.want ? 'Je les' : w === 'strength' ? 'Kracht' : 'Conditie'} op ${dayName(d)} past niet binnen de regels.`,
     );
   }
   if (adj?.focus) messages.push(`Coach: ${adj.focus}`);
 
+  // Jouw keuzes tellen als jouw beslissing (zoals tennis of een gedane training): de regels gelden voor wat de coach plant.
   const plannedRules: RuleSession[] = chosen.map((d) =>
     kindOf(d) === 'strength'
-      ? { date: d, planned: true, kind: 'strength', split: bestSplits.get(d) ?? 'full' }
-      : { date: d, planned: true, kind: 'cardio', legs: true, userChoice: !!wish(d) },
+      ? { date: d, planned: !forced(d), kind: 'strength', split: bestSplits.get(d) ?? 'full', userChoice: forced(d) }
+      : { date: d, planned: !forced(d), kind: 'cardio', legs: true, userChoice: !!wish(d) },
   );
   const violations = validateRolling({
     sessions: [...[...fixed.values()].flat(), ...plannedRules],
     available: (d) => resolveDay(av.get(d) ?? defaultDay(d, prefs.minutes), prefs.trainAtHome).available,
   });
+
+  // Waarschuwingen bij jouw keuzes: welke regels ze breken (je keuze blijft staan).
+  const mine = chosen.filter(forced);
+  if (mine.length) {
+    const asMine = plannedRules.map((r) => ({ ...r, planned: forced(r.date) }));
+    const all = [...[...fixed.values()].flat(), ...asMine];
+    const warn = (d: ISODate, text: string) => {
+      const day = result.find((r) => r.date === d);
+      if (day && !(day.warnings ?? []).includes(text)) day.warnings = [...(day.warnings ?? []), text];
+    };
+    for (const v of validateRolling({ sessions: all })) {
+      const text = RULE_WARNING[v.rule];
+      if (!text) continue;
+      const window = v.rule === 'max_cardio' || v.rule === 'max_strength';
+      for (const d of mine) {
+        const hit = window ? d >= v.dates[0]! && d <= v.dates[1]! && (v.rule === 'max_cardio') === (kindOf(d) === 'cardio') : v.dates.includes(d);
+        if (hit) warn(d, text);
+      }
+    }
+    for (const d of mine) if (redToday(d)) warn(d, 'Je dagvorm is vandaag rood');
+    // Meer dan je opbouw (bv. 4 per 7 dagen als beginner) of het maximum van 6.
+    for (const d of mine) {
+      for (let j = 0; j < 7; j++) {
+        const from = addDays(d, -j);
+        const to = addDays(from, 6);
+        if (all.filter((x) => x.date >= from && x.date <= to).length > T) {
+          warn(d, `Meer dan ${T} trainingen in 7 dagen`);
+          break;
+        }
+      }
+    }
+  }
 
   return {
     start, days: result, target: T, cap: ct.cap, strength: nStrength, cardio: nCardio,

@@ -32,8 +32,10 @@ function checkRules(p: WeekPlan, history: SessionLog[], ctx = '') {
   for (const h of history.filter((x) => x.kind !== 'light'))
     all.set(h.date, { kind: h.kind === 'strength' ? 'S' : 'C', split: h.template === 'U' ? 'upper' : h.template === 'L' ? 'lower' : 'full', legs: !/tennis/i.test(h.title ?? ''), tennis: /tennis/i.test(h.title ?? ''), planned: false });
   for (const d of tennis) all.set(d.date, { kind: 'C', legs: false, tennis: true, planned: false });
-  for (const d of planned) all.set(d.date, { kind: d.type === 'strength' ? 'S' : 'C', split: d.split, legs: d.type === 'cardio', planned: true, user: !!(d.want || d.booked) });
-  for (const d of planned) {
+  // Jouw keuzes (want/booked) zijn jouw beslissing: de regels gelden voor wat de coach zelf plant.
+  for (const d of planned) all.set(d.date, { kind: d.type === 'strength' ? 'S' : 'C', split: d.split, legs: d.type === 'cardio', planned: !(d.want || d.booked), user: !!(d.want || d.booked) });
+  const coach = planned.filter((d) => all.get(d.date)!.planned);
+  for (const d of coach) {
     const me = all.get(d.date)!;
     for (const nb of [addDays(d.date, -1), addDays(d.date, 1)]) {
       const o = all.get(nb);
@@ -55,8 +57,8 @@ function checkRules(p: WeekPlan, history: SessionLog[], ctx = '') {
       const inWin = [...all].filter(([x]) => x >= from && x <= addDays(from, 6)).map(([, v]) => v);
       expect(inWin.length, `${ctx} totaal`).toBeLessThanOrEqual(p.target);
       expect(inWin.length, ctx).toBeLessThanOrEqual(MAX_PER_WEEK);
-      expect(inWin.filter((v) => v.kind === 'C').length, `${ctx} conditie`).toBeLessThanOrEqual(MAX_CARDIO);
-      expect(inWin.filter((v) => v.kind === 'S').length, `${ctx} kracht`).toBeLessThanOrEqual(MAX_STRENGTH);
+      if (me.kind === 'C') expect(inWin.filter((v) => v.kind === 'C').length, `${ctx} conditie`).toBeLessThanOrEqual(MAX_CARDIO);
+      if (me.kind === 'S') expect(inWin.filter((v) => v.kind === 'S').length, `${ctx} kracht`).toBeLessThanOrEqual(MAX_STRENGTH);
     }
   }
 }
@@ -306,11 +308,54 @@ describe('de coach denkt mee: herstel, je keuze, het weer en het waarom', () => 
     expect(r.violations).toEqual([]);
   });
 
-  it('een keuze die de regels breekt, wordt niet gevolgd en de coach zegt het', () => {
-    // Woensdag liever cycling, maar donderdag tennis: nooit 2 haarwasdagen na elkaar.
+  it('jouw keuze wint, ook tegen de regels in: met een waarschuwing, en de coach plant de rest eromheen', () => {
+    // Woensdag liever cycling, maar donderdag tennis: 2 haarwasdagen na elkaar. Jij beslist.
     const p = planWeek(base({ prefs: PRO, availability: (d) => (d === D(3) ? { ...std(d), tennis: 60 } : d === D(2) ? { ...std(d), want: 'cardio' } : std(d)) }));
-    expect(p.days[2]!.type).not.toBe('cardio');
-    expect(p.messages.join(' ')).toMatch(/Conditie op woensdag past niet binnen de regels/);
+    expect(p.days[2]!.type).toBe('cardio');
+    expect(p.days[2]!.warnings).toContain('Conditie 2 dagen na elkaar');
+    expect(p.violations).toEqual([]);
+  });
+
+  it('gisteren indoor cycling en vandaag opnieuw: mag, met "benen nog moe" en "conditie 2 dagen na elkaar"', () => {
+    const cls: SessionLog = { ...done(D(-1), 'class', undefined, 'Indoor cycling'), durationMin: 60 };
+    // Benen echt stijf (rood): waarschuwen, niet tegenhouden.
+    const p = planWeek(base({ prefs: PRO, history: [cls], soreToday: ['benen'], availability: (d) => (d === MON ? { ...std(d), want: 'cardio' } : std(d)) }));
+    expect(p.days[0]).toMatchObject({ type: 'cardio' });
+    expect(p.days[0]!.warnings).toEqual(expect.arrayContaining(['Conditie 2 dagen na elkaar', 'Benen nog moe']));
+    // De coach zelf plant morgen geen conditie en geen benen.
+    expect(p.days[1]!.type).not.toBe('cardio');
+    if (p.days[1]!.type === 'strength') expect(p.days[1]!.split).toBe('upper');
+    expect(p.violations).toEqual([]);
+  });
+
+  it('rust kiezen op een geplande dag: rust, de coach schuift op', () => {
+    const before = planWeek(base());
+    const day = before.days.find((d) => d.sweat && d.status === 'planned')!;
+    const p = planWeek(base({ availability: (d) => (d === day.date ? { ...std(d), want: 'rest' } : std(d)) }));
+    const got = p.days.find((d) => d.date === day.date)!;
+    expect(got.sweat).toBe(false);
+    expect(got.want).toBe('rest');
+    expect(p.violations).toEqual([]);
+  });
+
+  it('dagvorm rood maar je kiest toch kracht: mag, met een waarschuwing', () => {
+    const p = planWeek(base({ readinessToday: 'red', availability: (d) => (d === MON ? { ...std(d), want: 'strength' } : std(d)) }));
+    expect(p.days[0]).toMatchObject({ type: 'strength', status: 'planned' });
+    expect(p.days[0]!.warnings).toContain('Je dagvorm is vandaag rood');
+    expect(p.messages.some((m) => m.startsWith('Rood vandaag'))).toBe(false);
+  });
+
+  it('tennis op een dag die niet je vaste tennisdag is, telt gewoon mee', () => {
+    const p = planWeek(base({ prefs: PRO, availability: (d) => (d === D(1) ? { ...std(d), tennis: 120 } : std(d)) }));
+    expect(p.days[1]).toMatchObject({ type: 'tennis', sweat: true, status: 'planned' });
+    expect(p.days[0]!.type === 'cardio' || p.days[2]!.type === 'cardio').toBe(false);
+    expect(p.violations).toEqual([]);
+  });
+
+  it('meer dan je opbouw kiezen mag ook: waarschuwing, de coach plant zelf niets extra', () => {
+    const p = planWeek(base({ availability: (d) => ({ ...std(d), want: dayIndex(d) % 2 ? 'strength' : 'cardio' }) }));
+    expect(p.days.filter((d) => d.sweat).length).toBe(7);
+    expect(p.days.some((d) => (d.warnings ?? []).some((w) => /Meer dan 4 trainingen in 7 dagen/.test(w)))).toBe(true);
     expect(p.violations).toEqual([]);
   });
 
@@ -453,9 +498,10 @@ describe('harde regels (fuzz, rollend)', () => {
       }
       const trainAtHome = rnd() < 0.2;
       const prefs = { ...DEFAULT_PREFS, experience: pick(['beginner', 'returning'] as const), targetPerWeek: pick([2, 3, 4, 5, 6]), trainAtHome };
+      const readinessToday = pick(['green', 'orange', 'red', undefined] as const);
       const p = planWeek({
         today, availability: (d) => avMap.get(d)!, history, prefs,
-        readinessToday: pick(['green', 'orange', 'red', undefined] as const),
+        readinessToday,
         adjustments: rnd() < 0.2 ? { version: 1, strengthSessions: pick([1, 2, 3, 4]) } : undefined,
         avoidWeekdays: rnd() < 0.3 ? [Math.floor(rnd() * 7)] : [],
         soreToday: rnd() < 0.2 ? ['benen'] : [],
@@ -471,6 +517,14 @@ describe('harde regels (fuzz, rollend)', () => {
         if (avMap.get(d.date)!.home) expect(d.groupClass ?? false, ctx).toBe(false);
       }
       checkRules(p, history, ctx);
+      // Jouw keuze wint altijd (als je die dag kan, niet ziek bent en je dagvorm niet rood is).
+      for (const d of p.days) {
+        const a = avMap.get(d.date)!;
+        const free = d.status === 'planned' || d.status === 'free';
+        if (!a.want || !free || (a.tennis ?? 0) > 0 || !resolveDay(a, trainAtHome).available) continue;
+        if (d.date === today && readinessToday === 'red') continue;
+        expect(d.type, `${ctx} jouw keuze ${d.date}`).toBe(a.want === 'strength' ? 'strength' : 'cardio');
+      }
       expect(p.days.filter((d) => d.light?.id === 'wandeling').length, ctx).toBeLessThanOrEqual(1);
       if (n % 5 === 0) {
         const two = planTwoWeeks({ today, availability: (d) => avMap.get(d) ?? defaultDay(d, 45), history, prefs });

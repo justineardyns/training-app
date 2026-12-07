@@ -58,9 +58,13 @@ Werkt offline in de gym, draait puur op jouw tikken en kost **€ 0**.
   - **Mijlpalen:** een korte felicitatie bij je eerste training, 10, 25… trainingen, records, lessen, weken op rij
     en een betere krachtcheck.
   - **Geen uitleg over de planning in de app**: je ziet wat je doet, de coach weet waarom. Uitleg staat enkel
-    bij de oefeningen. Tik op een dag om te wisselen tussen kracht en indoor cycling, of om ze te schrappen.
-  - **Rustdag maar je voelt je goed?** *💪 Toch krachttraining* (op Vandaag, in Training of in Week). Je opbouw en
-    regels blijven gelden: een latere training schuift op. Past het niet, dan zie je dat kort.
+    bij de oefeningen.
+  - **Jij beslist in Week:** tik op een dag en kies *🏋️ Kracht*, *🚴 Indoor cycling* (of *Conditie*), *🎾 1u/2u*
+    of *😴 Rust*. Jouw keuze wint altijd, ook tegen de regels of je herstel in (bv. 2 dagen na elkaar
+    cycling, of je benen nog rood): je ziet dan enkel een korte ⚠-waarschuwing. De coach plant de rest eromheen
+    en houdt zich daar wel aan de regels. *↺ Terug naar het voorstel* draait het terug. Enkel ziek is ziek.
+  - **Rustdag maar je voelt je goed?** *💪 Toch krachttraining* (op Vandaag en in Training) of *🏋️ Kracht* in Week.
+    Een latere training schuift op.
   - **Liever thuis vandaag?** Op een krachtdag één tik *🏠 Vandaag thuis* (en *🏋️ Toch naar Jims* terug): dezelfde
     training met je eigen thuismateriaal en een opwarming zonder fiets. Thuismateriaal (Meer) vul je in met één tik
     voor een 3-in-1-set van 18 kg (2× 3 kg, 4× 2 kg, 2× 1,25 kg, dumbbells, stang, kettlebell). Enkel voor die dag; telt niet voor je weekdoel
@@ -74,7 +78,7 @@ Werkt offline in de gym, draait puur op jouw tikken en kost **€ 0**.
   tennist. Alles gebeurt in Jims: geen thuistrainingen.
 - **Agenda** (eigen tab onderaan, de enige plek waar je je vrije dagen aanduidt): een maandkalender. Eén tik per dag:
   groen = kan, rood = kan niet, tot 2 maanden vooruit (en terug om je voorbije maanden te zien: gedane trainingen
-  kleuren mee, met een telling per maand). Je ziet meteen wat er gepland staat (🏋️ 🚴 🎾 🎟️). Tik op een dag voor tennis of om een les als gereserveerd
+  kleuren mee, met een telling per maand). Je ziet meteen wat er gepland staat (🏋️ 🚴 🎾 🎟️). Tik op een dag voor tennis (elke dag) of om een les als gereserveerd
   aan te duiden, of om de duur te kiezen (30/45/60 min). Met één knop bevestig je dat de komende 14 dagen kloppen.
   Een oranje bolletje op de tab = nog aan te duiden.
 - **Lessen reserveren:** indoor cycling zit snel vol. In de **Agenda** zie je de lessen van de komende 14 dagen;
@@ -95,8 +99,8 @@ Werkt offline in de gym, draait puur op jouw tikken en kost **€ 0**.
 - **Mix:** minstens 1×, liefst 2× indoor cycling per week, op de lesmomenten: maandag-, woensdag- en
   donderdagavond, en zaterdag en zondag om 10u (🚴 in de Agenda).
   - Tennis telt als conditie. De andere trainingen zijn kracht.
-  - Je kan per dag zelf kiezen voor kracht of cycling. Breekt dat een regel, dan zegt de coach het en kan je
-    het met één tik terugdraaien.
+  - Je kan per dag zelf kiezen (kracht, cycling, tennis of rust). Breekt dat een regel of je herstel, dan zie je
+    een korte ⚠ en kan je het met één tik terugdraaien. De regels hierboven gelden voor wat de coach zelf plant.
 - **Weer:** op rustdagen bij droog weer wandelen, met het beste uur. Regent het, dan doe je binnen mobiliteit of
   stretching. Het weer komt gratis van Open-Meteo, zonder sleutel. Je plaats kies je met één tik in
   **Meer → Weer**; standaard is dat Brussel.
@@ -171,7 +175,7 @@ Open [github.com/settings/personal-access-tokens/new](https://github.com/setting
 4. Plak je token → **Koppel**. Je gebruikersnaam en `training` staan al ingevuld.
 5. Kies de gewichtsstappen in Jims (weet je het niet: laat staan) en je voorkeuren (ervaring,
    maximum trainingen per 7 dagen, lesmomenten van indoor cycling, tennisdag) → **Klaar**.
-6. Je komt in de **Agenda**: tik rood wat niet kan (en tennis op donderdag) → **De komende 14 dagen kloppen**.
+6. Je komt in de **Agenda**: tik rood wat niet kan (en tennis, op elke dag) → **De komende 14 dagen kloppen**.
 
 ### 5. Meldingen
 
@@ -194,7 +198,7 @@ stuurt volgende week bij en pusht. Dat kan ook automatisch als geplande taak elk
 | **Zondag** (of wanneer je wil) | Melding "Vink je komende dagen aan" → tab **Agenda**: tik rood wat niet kan, tennis aanduiden, *De komende 14 dagen kloppen*. 20 seconden. |
 | **'s Ochtends** | Melding met je plan. Open de app → tik hoe je je voelt (en optioneel: spierpijn in benen of bovenlijf) → groen/oranje/rood advies, training past zich aan je herstel aan. |
 | **Les gereserveerd** | **Agenda** → tik de les aan in *Reserveer je indoor cycling* (of in **Week** op de dag → *Les gereserveerd*). |
-| **Liever cycling dan kracht** (of omgekeerd) | **Week** → tik op de dag → *Liever indoor cycling* / *Liever kracht*. Past het niet binnen de regels, dan zie je *keuze past niet*. |
+| **Iets anders dan gepland** | **Week** → tik op de dag → *🏋️ Kracht* / *🚴 Indoor cycling* / *🎾 1u of 2u* / *😴 Rust*. Jouw keuze wint; gaat ze tegen een regel of je herstel in, dan zie je een korte ⚠. |
 | **Haar wassen plannen** | 🚿 in **Week** = conditiedag (nooit 2 dagen na elkaar). Krachtdagen zijn zonder haarwas. |
 | **Nieuwe oefening** | Tik op de naam: foto's van de beweging en het toestel, hoe je het instelt, techniektips. |
 | **In de gym** | **Start** → per set ✓ → na elke oefening *Gelukt* of *Ik nam meer/minder*. Toestel bezet? Eén tik. |
@@ -203,7 +207,7 @@ stuurt volgende week bij en pusht. Dat kan ook automatisch als geplande taak elk
 | **Lukt vandaag niet** | **Vandaag lukt niet**: het plan schuift op, zonder sessies op te stapelen. |
 | **Pijntje** | **Ik heb last van…** → zone + ernst. Oefeningen worden vervangen of lichter, daarna rustig opbouwen. |
 | **Ziek** | **Ik heb last van… → 🤒 Ik ben ziek** (of via dagvorm *Ziek of op*). Ziek is ziek: rust tot je *Genezen* tikt, daarna zijn je eerste 2 trainingen rustiger (zonder extra uitleg). Lang ziek of erger: de coach raadt je huisarts aan. |
-| **Groepsles of tennis** | Tik na afloop op *Gedaan* (of *Groepsles of cardio gedaan?* als het niet gepland was). |
+| **Groepsles of tennis** | Tik na afloop op *Gedaan* (of *Les, cardio of tennis gedaan?* als het niet gepland was). |
 
 ## Problemen oplossen
 

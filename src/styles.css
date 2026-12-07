@@ -412,6 +412,7 @@ p { margin: 0 0 12px; }
 .plan-actions .btn { flex: 1 1 45%; }
 .plan-icon { display: flex; gap: 6px; align-items: center; justify-content: flex-end; white-space: nowrap; }
 .why { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; margin-top: 2px; }
+.warn-line { display: block; color: var(--orange); font-size: 14px; line-height: 1.35; margin-top: 2px; }
 p.why { font-size: 15px; margin: 4px 0 10px; }
 .wx { font-size: 14px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .eyebrow .wx { text-transform: none; font-size: 16px; }

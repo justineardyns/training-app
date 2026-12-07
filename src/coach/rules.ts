@@ -109,11 +109,13 @@ export function validateRolling(c: RollingCheck): Violation[] {
       const inWin = c.sessions.filter((x) => x.date >= from && x.date <= to);
       const cardio = inWin.filter((x) => x.kind === 'cardio').length;
       const strength = inWin.length - cardio;
+      // Enkel een overtreding van de planning als er een geplande sessie van die soort in het venster zit.
+      const plannedIn = inWin.filter((x) => x.planned);
       if (inWin.length > MAX_PER_WEEK)
         out.push({ rule: 'max_per_7_days', dates: [from, to], message: `${inWin.length} trainingen tussen ${from} en ${to}: maximum is ${MAX_PER_WEEK} per 7 dagen.` });
-      if (cardio > MAX_CARDIO)
+      if (cardio > MAX_CARDIO && plannedIn.some((x) => x.kind === 'cardio'))
         out.push({ rule: 'max_cardio', dates: [from, to], message: `${cardio}× conditie tussen ${from} en ${to}: maximum is ${MAX_CARDIO}.` });
-      if (strength > MAX_STRENGTH)
+      if (strength > MAX_STRENGTH && plannedIn.some((x) => x.kind === 'strength'))
         out.push({ rule: 'max_strength', dates: [from, to], message: `${strength}× kracht tussen ${from} en ${to}: maximum is ${MAX_STRENGTH}.` });
     }
   }
